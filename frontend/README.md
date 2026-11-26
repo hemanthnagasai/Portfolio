@@ -8,6 +8,8 @@ The frontend React application built with **Vite** and **TypeScript**.
 - **Styling**: TailwindCSS & Custom Vanilla CSS
 - **Routing**: React Router DOM (v7)
 - **Animations**: Framer Motion
+- **In-browser SQL** (`/query`): sql.js (SQLite compiled to WebAssembly)
+- **Linting**: ESLint (flat config, typescript-eslint + react-hooks)
 - **E2E tests**: Playwright
 
 ---
@@ -25,6 +27,9 @@ Compiles and bundles the application for production into the `dist/` folder.
 
 ### `npm run preview`
 Locally hosts and previews the compiled production bundle (`dist/` folder).
+
+### `npm run lint`
+Runs ESLint over the project. CI runs the same command and fails on any error.
 
 ### `npm run test:e2e`
 Runs the Playwright end-to-end smoke suite. It builds the app, boots the FastAPI backend serving the built `dist/` (production shape), and drives a headless browser through the key flows. No Gemini key needed.

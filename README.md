@@ -31,9 +31,21 @@ The site moves like Hemanth's own Instagram reels: full-bleed colour scenes cut 
 | **Emotional** | Ink, and still | The letter, with only its title in motion, and a moderated guestbook ("Leave a Trace") where every word is a pill. |
 | **Layer Zero** | Lime | Opens once all three worlds have been visited, or after 90 seconds. |
 
-Moving between pages is the reels' cut: diagonal orange, ink and destination-colour bands sweep across.
+Moving between pages is the reels' cut: diagonal orange, ink and destination-colour bands sweep across. An optional synthesised whoosh plays on each cut once you switch on **Sound** in the world pill (off by default, remembered per browser).
 
 A dedicated **Recruiter view** sits outside the four dimensions: a clean, fast, conversational summary of Hemanth's background with an AI chatbot that **streams replies token-by-token** (grounded in his real portfolio data), a one-click résumé PDF, and direct contact links. Each route also ships its own `<title>`/meta description and a JSON-LD `Person` schema for search and link previews.
+
+### Standalone pages
+
+| Route | What it is |
+| :--- | :--- |
+| `/recruiter` | The recruiter view above. |
+| `/query` | **Query my life**: a real SQLite database (sql.js, compiled to WebAssembly) built in your browser from the same `portfolio.json` that renders the site. Write SQL against it; nothing leaves the page. |
+| `/now` | A [/now page](https://nownownow.com/about): what Hemanth is focused on right now. It's edited in `portfolio.json`, which also grounds the chatbot. |
+| `/how-i-built-this` | The long-form build story, bugs included. |
+| `/privacy` | What the site actually collects; the analytics section only renders when analytics are switched on. |
+| `/admin` | Guestbook moderation console. Read-only without the admin token; every delete goes through the backend's `X-Admin-Token` check. |
+| `*` | A custom "Wrong layer." 404 with two ways back. |
 
 ---
 
@@ -61,14 +73,14 @@ This application includes robust security and content moderation features to pre
 - **Database Row Capping:** Automatically auto-prunes database tables during write operations to prevent disk space exhaustion from continuous spam.
 - **Payload Constraints:** Enforces strict Pydantic length and validation constraints on client-supplied data inputs.
 - **CORS Hardening:** Cross-origin requests are restricted to an explicit allowlist (configurable via `CORS_ORIGINS`), not left open to any origin.
-- **Security Headers:** every response carries a strict Content-Security-Policy (`script-src 'self'`, extendable per-host via env), plus HSTS, `X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy`, and `Permissions-Policy`.
+- **Security Headers:** every response carries a strict Content-Security-Policy (`script-src 'self' 'wasm-unsafe-eval'`, the latter only so `/query` can compile SQLite's WebAssembly; extendable per-host via env), plus HSTS, `X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy`, and `Permissions-Policy`.
 - **Secure Admin Deletion:** A protected `DELETE /api/traces/{word}` endpoint is available for manual moderation, secured by a **constant-time** `ADMIN_TOKEN` header check, with deletions logged for accountability. Real client IPs are honored behind the platform proxy so rate limiting is per-visitor, not per-load-balancer.
 
 ---
 
 ## ⚡ Performance & Accessibility
 
-- **Light by design:** no WebGL, no scroll hijacking, three font families (Inter, Anek Telugu for the Telugu sign, JetBrains Mono for SQL). Each world is a few kilobytes of JS on top of the shared bundle.
+- **Light by design:** no WebGL, no scroll hijacking (the pinned sketch and milestone scenes are plain CSS `sticky`), three font families (Inter, Anek Telugu for the Telugu sign, JetBrains Mono for SQL). Each world is a few kilobytes of JS on top of the shared bundle.
 - **Reduced motion:** with the OS-level `prefers-reduced-motion` setting, statements and cards appear without slamming or springing, the marquees stop, and the page-change bands are skipped.
 - **Code-split routes & stable vendor chunks:** each dimension loads its own JS chunk on demand, and Framer Motion is split into its own hashed chunk so editing app code doesn't force returning visitors to re-download it.
 - **HTTP caching & compression:** content-hashed assets are served `immutable` for a year, HTML always revalidates, and responses are gzipped.
@@ -201,17 +213,21 @@ Continuous integration runs **four jobs** on every push/PR (see the CI badge abo
 
 | Job | What it checks |
 | :--- | :--- |
-| **Backend tests** | `pytest`, with all external calls (Gemini, etc.) mocked — fully offline and deterministic, no API key or quota needed. |
-| **Frontend typecheck & build** | `tsc --noEmit` plus a production Vite build. |
+| **Backend lint & tests** | `ruff check .` (config in `backend/ruff.toml`), then `pytest` with all external calls (Gemini, etc.) mocked — fully offline and deterministic, no API key or quota needed. |
+| **Frontend lint, typecheck & build** | ESLint (`npm run lint`), `tsc --noEmit`, then a production Vite build. |
 | **E2E smoke tests** | Playwright drives the real rendered app (served by the backend, production-shape) through its key flows — landing, world navigation, chat widget, résumé endpoint, admin console. |
 | **Docker image smoke test** | Builds the **actual production image**, runs the container, and verifies the endpoints serve (health, résumé PDF, SPA shell) — catches "works in source, broken in the image" bugs the other jobs can't see. |
 
 Run locally:
 
 ```bash
-# Backend unit tests — from backend/
-.\.venv\Scripts\pytest         # Windows PowerShell
-pytest                          # macOS / Linux (venv activated)
+# Backend lint + unit tests — from backend/ (venv activated)
+ruff check .
+pytest
+
+# Frontend lint + typecheck — from frontend/
+npm run lint
+npx tsc --noEmit
 
 # End-to-end — from frontend/ (builds the app, boots it, drives a browser)
 npm run test:e2e
